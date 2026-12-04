@@ -332,7 +332,13 @@
             this.isTyping = false;
             this.lastDoc = null;
             this.rag = new SemanticRAGEngine();
-            this.rag.indexDOMAndSupplemental();
+            try {
+                this.rag.indexDOMAndSupplemental();
+            } catch (e) {
+                console.warn("Ask Aether AI: DOM indexing fallback", e);
+                this.rag.documents = [...SUPPLEMENTAL_DOCS];
+                this.rag.buildTFIDF();
+            }
 
             this.renderWidget();
             this.bindEvents();
@@ -345,7 +351,7 @@
                 <!-- Floating Trigger Button -->
                 <button id="ai-chat-trigger" class="ai-chat-trigger" aria-label="Ask Aether AI">
                     <div class="trigger-glow"></div>
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <img src="./assets/aether-ai-logo.svg" alt="Ask Aether AI" style="width: 24px; height: 24px; object-fit: contain;" />
                     <span class="trigger-text">Ask Aether AI</span>
                 </button>
 
