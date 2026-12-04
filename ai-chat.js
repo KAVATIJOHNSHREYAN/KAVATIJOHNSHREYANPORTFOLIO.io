@@ -347,6 +347,7 @@
         renderWidget() {
             const widgetContainer = document.createElement("div");
             widgetContainer.id = "ai-chat-widget";
+            widgetContainer.style.cssText = "position: fixed; bottom: 24px; right: 24px; z-index: 9999;";
             widgetContainer.innerHTML = `
                 <!-- Floating Trigger Button -->
                 <button id="ai-chat-trigger" class="ai-chat-trigger" aria-label="Ask Aether AI">
