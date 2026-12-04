@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="aether-grad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9D5C"/>
+      <stop offset="50%" stop-color="#FF5A1F"/>
+      <stop offset="100%" stop-color="#FF7A45"/>
+    </linearGradient>
+    <radialGradient id="aether-core-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF9D5C" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#FF5A1F" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FF5A1F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Subtle Ambient Core Glow -->
+  <circle cx="64" cy="64" r="54" fill="url(#aether-core-glow)"/>
+
+  <!-- Outer Active AI System Ring -->
+  <g class="aether-outer-ring">
+    <circle cx="64" cy="64" r="52" stroke="url(#aether-grad)" stroke-width="2.5" stroke-dasharray="14 8 42 8" stroke-linecap="round"/>
+    <circle cx="64" cy="64" r="45" stroke="#FF7A45" stroke-width="1" stroke-opacity="0.35"/>
+  </g>
+
+  <!-- Central Vertical Neural Connection -->
+  <g class="aether-core-axis">
+    <line x1="64" y1="28" x2="64" y2="100" stroke="url(#aether-grad)" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="64" cy="64" r="4.5" fill="#FF9D5C"/>
+    <circle cx="64" cy="28" r="3" fill="#FF5A1F"/>
+    <circle cx="64" cy="100" r="3" fill="#FF5A1F"/>
+  </g>
+
+  <!-- Left Mirrored Neural Lobe -->
+  <g class="aether-lobe-left" stroke="url(#aether-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M58 34 C42 34, 32 46, 32 64 C32 82, 42 94, 58 94"/>
+    <path d="M58 46 C46 46, 42 54, 42 64 C42 74, 46 82, 58 82" stroke-width="2" stroke-opacity="0.85"/>
+    <path d="M32 64 L42 64 M45 48 L58 54 M45 80 L58 74" stroke-width="1.75"/>
+    <circle cx="32" cy="64" r="3" fill="#FF9D5C" stroke="none"/>
+    <circle cx="45" cy="48" r="2.5" fill="#FF5A1F" stroke="none"/>
+    <circle cx="45" cy="80" r="2.5" fill="#FF5A1F" stroke="none"/>
+  </g>
+
+  <!-- Right Mirrored Neural Lobe -->
+  <g class="aether-lobe-right" stroke="url(#aether-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 34 C86 34, 96 46, 96 64 C96 82, 86 94, 70 94"/>
+    <path d="M70 46 C82 46, 86 54, 86 64 C86 74, 82 82, 70 82" stroke-width="2" stroke-opacity="0.85"/>
+    <path d="M96 64 L86 64 M83 48 L70 54 M83 80 L70 74" stroke-width="1.75"/>
+    <circle cx="96" cy="64" r="3" fill="#FF9D5C" stroke="none"/>
+    <circle cx="83" cy="48" r="2.5" fill="#FF5A1F" stroke="none"/>
+    <circle cx="83" cy="80" r="2.5" fill="#FF5A1F" stroke="none"/>
+  </g>
+</svg>
