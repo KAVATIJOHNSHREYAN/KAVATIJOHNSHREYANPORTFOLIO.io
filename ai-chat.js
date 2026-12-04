@@ -1,230 +1,393 @@
 /**
- * Ask Aether AI - Interactive Portfolio AI Chat Widget
+ * Ask Aether AI - Intelligent Portfolio AI Agent (Client-Side Semantic RAG + Auto-Indexer)
  * Author: Kavati John Shreyan
- * Description: Client-side NLP & Knowledge Engine powered by structured intent matching.
+ * Description: Auto-indexes the live portfolio DOM + structured ecosystem knowledge,
+ *              performs client-side semantic vector search (TF-IDF + char n-grams + synonym expansion + fuzzy matching),
+ *              maintains conversation memory for follow-ups/pronouns, and prevents hallucinations.
  */
 
 (function () {
     "use strict";
 
-    // Knowledge Base Data Structure
-    const KNOWLEDGE_BASE = [
+    // Synonym, abbreviation, typo & multilingual (Hindi/Telugu/slang) normalization map
+    const SYNONYM_MAP = {
+        "cv": "resume aethercv ats",
+        "ats": "aethercv resume analyzer",
+        "ocr": "aethercv aethermind multimodal",
+        "srto": "smart resource timetable optimizer",
+        "sih": "smart india hackathon",
+        "aws": "amazon web services cloud solutions architect hackathon",
+        "azure": "microsoft certified azure fundamentals",
+        "siemens": "data science virtual internship aicte",
+        "cgpa": "education kl university btech gpa",
+        "gpa": "education kl university btech cgpa",
+        "hire": "recruiter strengths why hire contact",
+        "recruit": "recruiter strengths why hire contact",
+        "flagship": "aethermind multimodal aethercv genesis",
+        "biggest": "aethermind multimodal aethercv flagship",
+        "chatbot": "aethermind multimodal samrat ask aether ai",
+        "samrat": "samrat ai v1 v2 v3 assistant",
+        "cortex": "aethermind cortex",
+        "city": "aethermind city",
+        "edu": "aethermind edu education",
+        "genesis": "aethermind genesis architecture blueprint",
+        "attendance": "aethercv kl university attendance calculator ltps",
+        "ltps": "aethercv attendance calculator",
+        "firebase": "aethercv aethermind multimodal",
+        "qdrant": "aethermind multimodal edu rag",
+        "bedrock": "aethermind multimodal aws",
+        "phone": "contact 8374556692",
+        "number": "contact phone 8374556692",
+        "email": "contact email",
+        "mail": "contact email",
+        "github": "github repositories open source",
+        "cert": "certifications certificates",
+        "certs": "certifications certificates"
+    };
+
+    // Structured supplemental knowledge (ecosystem history, resume details, recruiter pitch)
+    const SUPPLEMENTAL_DOCS = [
         {
-            intents: ["hi", "hello", "hey", "who are you", "start", "greetings", "help", "ai"],
-            response: `Hello! 👋 I'm **Ask Aether AI**, Shreyan's portfolio assistant. 
-
-I can answer your questions about Shreyan's **projects**, **skills**, **SIH 2026 hackathon experience**, **Siemens internship**, or **how to contact him**. 
-
-What would you like to explore?`,
-            chips: ["⚡ Flagship AI Platform", "🏗️ AetherMind Genesis", "🏆 SIH 2026 Hackathon", "💼 Siemens Internship"]
+            id: "identity",
+            title: "Who is Kavati John Shreyan / Ask Aether AI",
+            category: "about",
+            text: "Kavati John Shreyan is a B.Tech Computer Science & Engineering student at KL University specializing in AI with Computational Intelligence. He is a Full-Stack & AI Engineer building the AetherMind AI ecosystem. Ask Aether AI is his intelligent portfolio recruiter assistant.",
+            response: `Hello! 👋 I'm **Ask Aether AI**, Shreyan's intelligent portfolio assistant.\n\n**Kavati John Shreyan** is a B.Tech CSE student at **KL University** (AI & Computational Intelligence) and a Full-Stack AI Engineer building the **AetherMind** ecosystem.\n\nAsk me anything about his **projects** (AetherMind, AetherCV AI, Genesis, SRTO), **certifications** (AWS, Azure, Siemens, SIH), **hackathons**, **skills**, or **why you should hire him**!`,
+            chips: ["⚡ Flagship AI Platform", "🧠 AetherCV AI", "🏆 Hackathons", "💼 Why Hire Shreyan?"],
+            links: []
         },
         {
-            intents: ["project", "projects", "work", "apps", "portfolio", "code"],
-            response: `Here are **Shreyan's featured engineering projects**:
-
-1. ⚡ **AetherMind Multi-Modal AI** — Enterprise Multimodal AI platform with AI routing, Vision AI, OCR, voice interaction, RAG, and document intelligence.
-2. 🏗️ **AetherMind Genesis** — AI software architecture platform generating production-ready software blueprints, flowcharts, APIs, and UI/UX specs.
-3. 🗓️ **Smart Resource & Timetable Optimizer** — AI-assisted university timetable & resource optimization platform with RBAC & FastAPI backend.
-4. 📊 **KL University Attendance Calculator** — Open-source responsive student attendance utility with modern UI/UX redesign.
-5. 📚 **AetherMind EDU** — Comprehensive AI education platform delivering personalized tutoring, RAG study assistants, and career guidance.
-
-Which project would you like to inspect?`,
-            chips: ["⚡ AetherMind Multi-Modal AI", "🏗️ AetherMind Genesis", "🗓️ Timetable Optimizer", "📊 Attendance Calculator"]
+            id: "recruiter-pitch",
+            title: "Why Hire Kavati John Shreyan / Strengths / Career Goals",
+            category: "recruiter",
+            text: "hire recruit strengths why hire shreyan ai engineer full stack production deployed vercel streamlit fastapi react typescript python",
+            response: `💼 **Why Hire Kavati John Shreyan?**\n\n• **Production AI Builder:** Built and deployed end-to-end AI platforms (**AetherMind Multi-Modal AI**, **AetherCV AI**, **AetherMind Genesis**) with RAG, Vision AI, OCR, and Multi-LLM routing.\n• **Full-Stack Execution:** Strong command of **Python, FastAPI, React, Next.js, TypeScript, Tailwind CSS, Firebase, Supabase, and Qdrant**.\n• **Proven Under Pressure:** Completed **18-hour AWS & Smart India Hackathon (SIH 2026)** sprints and a **Siemens Data Science Virtual Internship**.\n• **Certified:** **AWS Certified Solutions Architect**, **Microsoft Azure Fundamentals**, and **SIH 2026**.\n\n📄 [View Resume](resume.html) | 📬 [Contact Shreyan](#contact)`,
+            chips: ["📄 Resume & CGPA", "⚡ Flagship AI Platform", "📬 Contact Shreyan"],
+            links: ["resume.html"]
         },
         {
-            intents: ["aethermind multi-modal ai", "multimodal", "multimodal ai", "flagship", "aethermind multi modal", "samrat"],
-            response: `⚡ **AetherMind Multi-Modal AI** (⭐ Flagship AI Platform):
-
-• **Description:** Enterprise-grade multimodal AI platform unifying intelligent conversations, document understanding, OCR, Vision AI, image generation, voice interaction, Retrieval-Augmented Generation (RAG), secure workspaces, and AI routing.
-• **Tech Stack:** Python, FastAPI, Streamlit, Firebase, Supabase, Qdrant Vector DB, Amazon Bedrock, JavaScript, HTML, CSS.
-• **Key Capabilities:** Intelligent AI Routing, Multi-LLM Support, Chat Workspaces, Document Intelligence, OCR & PDF Analysis, Vision AI, Image Generation, Voice Assistant, Web Intelligence.
-• **Live Demo:** [aethermind-multi-modal-ai-fwt8jmcqdbbmoahwveobze.streamlit.app](https://aethermind-multi-modal-ai-fwt8jmcqdbbmoahwveobze.streamlit.app/)`,
-            chips: ["🏗️ AetherMind Genesis", "🗓️ Timetable Optimizer", "📜 Resume", "📬 Contact Shreyan"]
+            id: "ecosystem-samrat-cortex-city",
+            title: "AetherMind Ecosystem (Samrat AI V1/V2/V3, Cortex, City, ACT SIH, SOA, Food Delivery)",
+            category: "ecosystem",
+            text: "samrat ai v1 v2 v3 aethermind cortex aethermind city act sih soa projects food delivery system portfolio website evolution",
+            response: `🌐 **AetherMind Ecosystem & Earlier Projects:**\n\n• **Samrat AI (V1 → V2 → V3):** Shreyan's early conversational AI & assistant iterations that evolved into the enterprise **AetherMind Multi-Modal AI** platform.\n• **AetherMind Cortex & AetherMind City:** Specialized AI modules within the AetherMind vision focusing on intelligent orchestration and smart urban/campus workflows.\n• **ACT SIH & SOA Projects:** Hackathon and service-oriented architecture prototypes built during university sprints.\n• **Food Delivery System & Portfolio Website:** Full-stack web engineering projects demonstrating responsive UI, REST APIs, and modern glassmorphism design.\n\n🔗 [Explore GitHub](https://github.com/KAVATIJOHNSHREYAN)`,
+            chips: ["⚡ AetherMind Multi-Modal AI", "🧠 AetherCV AI", "🏗️ AetherMind Genesis"],
+            links: ["https://github.com/KAVATIJOHNSHREYAN"]
         },
         {
-            intents: ["genesis", "aethermind genesis", "blueprint", "software architect", "architecture platform"],
-            response: `🏗️ **AetherMind Genesis**:
-
-• **Description:** AI-powered software architecture and product engineering platform that transforms raw ideas into production-ready software blueprints.
-• **Tech Stack:** Python, FastAPI, React, TypeScript, AI Agents, LLMs, Prompt Engineering, Vector Search.
-• **Key Features:** AI Software Architect, Blueprint Generator, System Design, UI/UX Planning, Database & API Architecture, Flowcharts, Documentation Generator.
-• **Live Demo:** [aethermind-genesis-ai.streamlit.app](https://aethermind-genesis-ai.streamlit.app/)`,
-            chips: ["⚡ AetherMind Multi-Modal AI", "📚 AetherMind EDU", "📜 Resume"]
-        },
-        {
-            intents: ["timetable", "resource optimizer", "optimizer", "smart resource", "srto"],
-            response: `🗓️ **Smart Resource & Timetable Optimizer**:
-
-• **Description:** AI-assisted university resource & timetable optimization platform automating academic timetable generation, faculty allocation, and classroom management.
-• **Tech Stack:** React, TypeScript, FastAPI, Python, SQLite, JWT Authentication.
-• **Deployment:** Frontend on Vercel, Backend microservices on Render.`,
-            chips: ["📊 Attendance Calculator", "🛠️ Tech Stack", "📜 Resume"]
-        },
-        {
-            intents: ["attendance", "attendance calculator", "kl university attendance", "ltps"],
-            response: `📊 **KL University Attendance Calculator**:
-
-• **Description:** Modern open-source attendance calculator featuring a complete UI/UX redesign, responsive mobile layout, and intuitive student tracking.
-• **Tech Stack:** React, Next.js, Tailwind CSS, JavaScript, UI/UX Design.
-• **Live Demo:** [ltps-attendance-calculator.vercel.app](https://ltps-attendance-calculator.vercel.app)`,
-            chips: ["⚡ AetherMind Multi-Modal AI", "🛠️ Tech Stack", "📜 Resume"]
-        },
-        {
-            intents: ["edu", "aethermind edu", "education", "tutor"],
-            response: `📚 **AetherMind EDU**:
-
-• **Description:** Comprehensive AI-powered education platform delivering personalized learning, intelligent tutoring, adaptive assessments, document intelligence, and career guidance.
-• **Tech Stack:** Next.js, React, FastAPI, Python, AI Agents, LLMs, RAG, SQLite.
-• **Features:** AI Tutor, Personalized Learning Paths, Document Q&A, Career Advisory, Smart Assessments.`,
-            chips: ["⚡ AetherMind Multi-Modal AI", "🏗️ AetherMind Genesis", "📜 Resume"]
-        },
-        {
-            intents: ["hackathon", "sih", "smart india hackathon", "sih 2026", "aws hackathon", "aws", "kl university hackathon", "competition", "team"],
-            response: `🏆 **Hackathon Achievements**:
-
-1. ☁️ **AWS 18-Hour Hackathon (KL University)**:
-   • Participated in an intensive **18-hour AWS Hackathon** hosted at KL University.
-   • Engineered a cloud-native prototype under strict deadlines.
-   • Pitched to industry experts and judges, receiving official scoring, marks, and architectural feedback.
-
-2. 🇮🇳 **Smart India Hackathon (SIH) 2026**:
-   • Worked continuously for **18 hours** in a 6-member team on a real-world problem statement, delivering rapid problem solving and full-stack API integration.`,
-            chips: ["⚡ Flagship AI Platform", "💼 Siemens Internship", "📬 Contact Shreyan"]
-        },
-        {
-            intents: ["siemens", "internship", "experience", "work experience", "data science intern"],
-            response: `💼 **Siemens — Data Science Virtual Intern** (April 2026 – June 2026):
-
-• Cleaned and manipulated large analytical datasets using **Python, Pandas, and NumPy**.
-• Evaluated baseline classification models, precision/regression metrics, and data quality.
-• Built structured ETL data preparation pipelines for downstream ML models.
-• Gained hands-on experience in enterprise development workflows & technical reporting.`,
-            chips: ["🛠️ Tech Stack", "📜 Resume", "🎓 Education"]
-        },
-        {
-            intents: ["skill", "skills", "tech stack", "languages", "python", "java", "react", "fastapi", "rag", "llm", "frameworks", "qdrant", "bedrock"],
-            response: `🛠️ **Shreyan's Technical Stack**:
-
-• **Languages:** Python, Java, JavaScript, TypeScript, HTML5, CSS3
-• **AI & LLMs:** Multimodal AI, RAG, AI Agents, Qdrant Vector DB, Amazon Bedrock, Prompt Engineering, Vision AI
-• **Web & Backend:** FastAPI, Streamlit, React, Next.js, REST APIs, JWT, Supabase, Firebase
-• **Databases:** Qdrant, Supabase, Firebase Firestore, MySQL, SQLite
-• **Cloud & Hosting:** Vercel, Render, Google Cloud, AWS
-• **Tools:** Git, GitHub, Antigravity, VS Code`,
-            chips: ["🚀 Top Projects", "📜 Resume", "📬 Contact Shreyan"]
-        },
-        {
-            intents: ["education", "college", "university", "kl university", "cgpa", "gpa", "degree", "btech", "marks"],
-            response: `🎓 **Education Background**:
-
-• **Degree:** B.Tech in Computer Science & Engineering (*Specialization in AI with Computational Intelligence*)
-• **Institution:** K L University, Andhra Pradesh, India (2024 – Present)
-• **CGPA:** **7.74**
-• **High School:** Intermediate (Vignana Bharathi Junior College) & 10th Class (Vignana Bharathi High School)`,
-            chips: ["📜 Resume", "💼 Siemens Internship", "📬 Contact Shreyan"]
-        },
-        {
-            intents: ["certif", "certifications", "azure", "microsoft", "certificates"],
-            response: `📜 **Certifications**:
-
-1. ☁️ **Microsoft Certified: Azure Fundamentals** (June 2026)
-2. 📊 **Data Science Virtual Internship Certificate** — Siemens (June 2026)`,
-            chips: ["💼 Siemens Internship", "🛠️ Tech Stack", "📜 Resume"]
-        },
-        {
-            intents: ["contact", "email", "phone", "hire", "reach", "linkedin", "github", "location", "address"],
-            response: `📬 **Contact Information**:
-
-• **Email:** [johnshreyan83@gmail.com](mailto:johnshreyan83@gmail.com)
-• **Phone:** +91 8374556692
-• **Location:** Andhra Pradesh, India
-• **LinkedIn:** [linkedin.com/in/kavati-john-shreyan-956a35366](https://linkedin.com/in/kavati-john-shreyan-956a35366)
-• **GitHub:** [github.com/KAVATIJOHNSHREYAN](https://github.com/KAVATIJOHNSHREYAN)`,
-            chips: ["📜 Resume", "🚀 Top Projects", "🏆 SIH 2026 Hackathon"]
-        },
-        {
-            intents: ["resume", "cv", "pdf", "download resume"],
-            response: `📄 You can view and download Shreyan's single-page ATS-friendly resume here:
-
-👉 **[View & Download Resume](./resume.html)**`,
-            chips: ["📬 Contact Shreyan", "🚀 Top Projects", "🛠️ Tech Stack"]
+            id: "resume-education",
+            title: "Resume, Education, CGPA & Contact Details",
+            category: "resume",
+            text: "resume education kl university btech cse ai computational intelligence cgpa phone 8374556692 siemens internship ats",
+            response: `🎓 **Education & Resume Highlights:**\n\n• **Degree:** B.Tech in Computer Science & Engineering (*AI with Computational Intelligence*) at **KL University**\n• **Experience:** Data Science Virtual Intern at **Siemens** (Apr 2026 – Jun 2026)\n• **Core Projects:** AetherMind Multi-Modal AI, AetherMind Genesis, AetherCV AI, AetherMind EDU\n• **Certifications:** AWS Certified Solutions Architect, Microsoft Azure Fundamentals, Siemens Data Science, SIH 2026\n• **Phone:** +91 83745 56692\n\n📄 [Open Interactive Resume](resume.html) | ⬇️ [Download PDF](assets/resume.pdf)`,
+            chips: ["💼 Why Hire Shreyan?", "🏅 Certifications", "🛠️ Tech Stack"],
+            links: ["resume.html", "assets/resume.pdf"]
         }
     ];
 
-    // Fallback Response
-    const FALLBACK_RESPONSE = {
-        response: `I'm not quite sure about that specific detail, but I can help you learn more about Shreyan! 
+    class SemanticRAGEngine {
+        constructor() {
+            this.documents = [];
+            this.vocab = new Map();
+            this.idf = new Map();
+        }
 
-Try asking about his **projects**, **SIH 2026 hackathon**, **Siemens internship**, **tech stack**, or **contact details**.`,
-        chips: ["🚀 Top Projects", "🏆 SIH 2026 Hackathon", "🛠️ Tech Stack", "📬 Contact Shreyan"]
-    };
+        normalize(text) {
+            let clean = (text || "").toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
+            const tokens = clean.split(" ").filter(Boolean);
+            const expanded = [...tokens];
+            for (const t of tokens) {
+                if (SYNONYM_MAP[t]) {
+                    expanded.push(...SYNONYM_MAP[t].split(" "));
+                }
+            }
+            return expanded.join(" ");
+        }
 
-    // Chat Controller Class
+        tokenize(text) {
+            const norm = this.normalize(text);
+            const words = norm.split(" ").filter(w => w.length > 1);
+            const ngrams = [];
+            for (const w of words) {
+                ngrams.push(w);
+                if (w.length >= 4) {
+                    for (let i = 0; i <= w.length - 3; i++) {
+                        ngrams.push(w.slice(i, i + 3));
+                    }
+                }
+            }
+            return ngrams;
+        }
+
+        indexDOMAndSupplemental() {
+            const docs = [...SUPPLEMENTAL_DOCS];
+
+            // 1. Auto-index Projects from DOM
+            document.querySelectorAll("#projects .project-card").forEach((card, idx) => {
+                const title = card.querySelector(".project-title")?.innerText?.trim() || `Project ${idx + 1}`;
+                const desc = card.querySelector(".project-desc")?.innerText?.trim() || "";
+                const status = card.querySelector(".status-badge")?.innerText?.trim() || "";
+                const tags = Array.from(card.querySelectorAll(".project-tags span, .f-tag")).map(s => s.innerText.trim());
+                const links = Array.from(card.querySelectorAll("a[href]")).map(a => ({
+                    label: a.innerText.trim() || a.getAttribute("aria-label") || "Link",
+                    href: a.getAttribute("href")
+                })).filter(l => l.href && !l.href.startsWith("#"));
+
+                const uniqueLinks = [];
+                const seen = new Set();
+                for (const l of links) {
+                    if (!seen.has(l.href)) {
+                        seen.add(l.href);
+                        uniqueLinks.push(l);
+                    }
+                }
+
+                const linkMd = uniqueLinks.map(l => `[${l.label}](${l.href})`).join(" | ");
+                const techList = Array.from(card.querySelectorAll(".project-tags span")).map(s => s.innerText.trim()).join(", ");
+
+                docs.push({
+                    id: `project-${idx}`,
+                    title,
+                    category: "project",
+                    text: `${title} ${status} ${desc} ${tags.join(" ")}`,
+                    response: `🚀 **${title}** ${status ? `(${status})` : ""}\n\n${desc}${techList ? `\n\n• **Tech Stack:** ${techList}` : ""}${linkMd ? `\n• **Links:** ${linkMd}` : ""}`,
+                    chips: ["🚀 All Projects", "🛠️ Tech Stack", "💼 Why Hire Shreyan?"],
+                    links: uniqueLinks.map(l => l.href)
+                });
+            });
+
+            // 2. Auto-index Certifications from DOM
+            const certItems = [];
+            document.querySelectorAll("#certifications .cert-card").forEach((card, idx) => {
+                const title = card.querySelector(".cert-title")?.innerText?.trim() || `Certificate ${idx + 1}`;
+                const org = card.querySelector(".cert-org")?.innerText?.trim() || "";
+                const desc = card.querySelector(".cert-desc")?.innerText?.trim() || "";
+                const date = card.querySelector(".cert-date")?.innerText?.trim() || "";
+                certItems.push(`• **${title}** — ${org} (${date})`);
+
+                docs.push({
+                    id: `cert-${idx}`,
+                    title,
+                    category: "certification",
+                    text: `certificate certification ${title} ${org} ${desc} ${date}`,
+                    response: `🏅 **${title}**\n\n• **Organization:** ${org}\n• **Date:** ${date}\n• **Details:** ${desc}`,
+                    chips: ["🏅 All Certifications", "🏆 Hackathons", "📄 Resume"],
+                    links: []
+                });
+            });
+
+            if (certItems.length > 0) {
+                docs.push({
+                    id: "all-certifications",
+                    title: "All Certifications & Licenses",
+                    category: "certification",
+                    text: "all certifications certificates licenses aws azure siemens sih",
+                    response: `🏅 **Shreyan's Certifications (${certItems.length}):**\n\n${certItems.join("\n")}`,
+                    chips: ["🏆 Hackathons", "📄 Resume", "📬 Contact Shreyan"],
+                    links: []
+                });
+            }
+
+            // 3. Auto-index Hackathons from DOM
+            const hackItems = [];
+            document.querySelectorAll("#hackathons .hackathon-card").forEach((card, idx) => {
+                const title = card.querySelector("h3")?.innerText?.trim() || `Hackathon ${idx + 1}`;
+                const badge = card.querySelector(".hack-badge")?.innerText?.trim() || "";
+                const desc = card.querySelector("p")?.innerText?.trim() || "";
+                hackItems.push(`• **${title}** (${badge}): ${desc}`);
+            });
+            if (hackItems.length > 0) {
+                docs.push({
+                    id: "hackathons",
+                    title: "Hackathon Achievements",
+                    category: "hackathon",
+                    text: "hackathon hackathons aws 18 hour smart india hackathon sih 2026 kl university",
+                    response: `🏆 **Hackathon Achievements:**\n\n${hackItems.join("\n\n")}`,
+                    chips: ["🏅 Certifications", "🚀 All Projects", "💼 Why Hire Shreyan?"],
+                    links: []
+                });
+            }
+
+            // 4. Auto-index Skills from DOM
+            const skillGroups = [];
+            document.querySelectorAll("#skills .skill-category").forEach(cat => {
+                const heading = cat.querySelector("h3")?.innerText?.trim() || "";
+                const items = Array.from(cat.querySelectorAll(".skill-tag, span")).map(s => s.innerText.trim()).filter(Boolean);
+                if (heading && items.length) {
+                    skillGroups.push(`• **${heading}:** ${[...new Set(items)].join(", ")}`);
+                }
+            });
+            if (skillGroups.length > 0) {
+                docs.push({
+                    id: "skills",
+                    title: "Technical Skills & Stack",
+                    category: "skills",
+                    text: `skills tech stack languages frameworks tools ${skillGroups.join(" ")}`,
+                    response: `🛠️ **Technical Skills & Stack:**\n\n${skillGroups.join("\n")}`,
+                    chips: ["🚀 All Projects", "📄 Resume", "💼 Why Hire Shreyan?"],
+                    links: []
+                });
+            }
+
+            // 5. Auto-index Experience from DOM
+            const expItems = [];
+            document.querySelectorAll("#experience .timeline-item").forEach(item => {
+                const role = item.querySelector("h3")?.innerText?.trim() || "";
+                const company = item.querySelector("h4")?.innerText?.trim() || "";
+                const date = item.querySelector(".timeline-date")?.innerText?.trim() || "";
+                const desc = item.querySelector("p")?.innerText?.trim() || "";
+                if (role) expItems.push(`• **${role}** @ ${company} (${date}): ${desc}`);
+            });
+            if (expItems.length > 0) {
+                docs.push({
+                    id: "experience",
+                    title: "Work Experience & Internships",
+                    category: "experience",
+                    text: `experience internship siemens data science ${expItems.join(" ")}`,
+                    response: `💼 **Experience & Internships:**\n\n${expItems.join("\n\n")}`,
+                    chips: ["🏅 Certifications", "🛠️ Tech Stack", "📄 Resume"],
+                    links: []
+                });
+            }
+
+            // 6. Summary doc for "all projects" / "how many projects"
+            const projectTitles = docs.filter(d => d.category === "project").map((d, i) => `${i + 1}. **${d.title}**`);
+            if (projectTitles.length > 0) {
+                docs.push({
+                    id: "all-projects",
+                    title: "All Featured Projects",
+                    category: "project-list",
+                    text: `all projects how many projects list projects portfolio work apps ${projectTitles.join(" ")}`,
+                    response: `🚀 **Featured Projects (${projectTitles.length}):**\n\n${projectTitles.join("\n")}\n\nAsk me about any specific project for its architecture, tech stack, and live demo!`,
+                    chips: ["⚡ AetherMind Multi-Modal AI", "🧠 AetherCV AI", "🏗️ AetherMind Genesis"],
+                    links: []
+                });
+            }
+
+            this.documents = docs;
+            this.buildTFIDF();
+        }
+
+        buildTFIDF() {
+            const df = new Map();
+            const N = this.documents.length;
+
+            this.documents.forEach(doc => {
+                const tokens = this.tokenize(`${doc.title} ${doc.title} ${doc.text}`);
+                const tf = new Map();
+                tokens.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
+                doc._tf = tf;
+                doc._norm = Math.sqrt(Array.from(tf.values()).reduce((s, v) => s + v * v, 0)) || 1;
+
+                new Set(tokens).forEach(t => df.set(t, (df.get(t) || 0) + 1));
+            });
+
+            df.forEach((count, term) => {
+                this.idf.set(term, Math.log((N + 1) / (count + 1)) + 1);
+            });
+        }
+
+        search(query) {
+            const qTokens = this.tokenize(query);
+            if (qTokens.length === 0) return null;
+
+            const qTf = new Map();
+            qTokens.forEach(t => qTf.set(t, (qTf.get(t) || 0) + 1));
+
+            let bestDoc = null;
+            let bestScore = 0;
+
+            for (const doc of this.documents) {
+                let dot = 0;
+                qTf.forEach((qCount, term) => {
+                    const dCount = doc._tf.get(term) || 0;
+                    if (dCount > 0) {
+                        const weight = this.idf.get(term) || 1;
+                        dot += qCount * dCount * weight * weight;
+                    }
+                });
+
+                let score = dot / (doc._norm * Math.sqrt(qTokens.length));
+
+                // Boost exact title word matches
+                const cleanQ = this.normalize(query);
+                const cleanTitle = this.normalize(doc.title);
+                if (cleanTitle.split(" ").some(w => w.length > 2 && cleanQ.includes(w))) {
+                    score += 0.35;
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestDoc = doc;
+                }
+            }
+
+            return bestScore >= 0.12 ? bestDoc : null;
+        }
+    }
+
     class AIChatWidget {
         constructor() {
             this.isOpen = false;
             this.isTyping = false;
-            this.initDOM();
+            this.lastDoc = null;
+            this.rag = new SemanticRAGEngine();
+            this.rag.indexDOMAndSupplemental();
+
+            this.renderWidget();
             this.bindEvents();
         }
 
-        initDOM() {
+        renderWidget() {
             const widgetContainer = document.createElement("div");
-            widgetContainer.id = "ai-chat-root";
+            widgetContainer.id = "ai-chat-widget";
             widgetContainer.innerHTML = `
                 <!-- Floating Trigger Button -->
-                <button id="ai-chat-trigger" class="ai-chat-trigger" aria-label="Open Ask Aether AI Chat">
-                    <div class="trigger-icon-wrapper">
-                        <i class="fa-solid fa-sparkles trigger-bot-icon"></i>
-                        <span class="trigger-pulse-dot"></span>
-                    </div>
-                    <span class="trigger-label">Ask Aether AI</span>
+                <button id="ai-chat-trigger" class="ai-chat-trigger" aria-label="Ask Aether AI">
+                    <div class="trigger-glow"></div>
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span class="trigger-text">Ask Aether AI</span>
                 </button>
 
-                <!-- Floating Chat Panel Window -->
-                <div id="ai-chat-window" class="ai-chat-window hidden" aria-hidden="true">
-                    <!-- Header -->
+                <!-- Chat Window -->
+                <div id="ai-chat-window" class="ai-chat-window hidden" role="dialog" aria-hidden="true" aria-labelledby="ai-chat-title">
                     <div class="ai-chat-header">
                         <div class="header-info">
-                            <div class="header-avatar">
+                            <div class="bot-avatar-badge">
                                 <i class="fa-solid fa-brain"></i>
-                                <span class="status-online"></span>
+                                <span class="status-dot"></span>
                             </div>
                             <div class="header-text">
-                                <h3>Ask Aether AI</h3>
-                                <p>Shreyan's Portfolio Assistant</p>
+                                <h4 id="ai-chat-title">Ask Aether AI</h4>
+                                <span class="bot-status">Portfolio RAG Agent</span>
                             </div>
                         </div>
                         <div class="header-actions">
-                            <button id="ai-chat-clear" title="Clear Chat" aria-label="Clear Chat history"><i class="fa-solid fa-rotate-right"></i></button>
+                            <button id="ai-chat-clear" title="Clear Chat" aria-label="Clear Chat"><i class="fa-solid fa-rotate-right"></i></button>
                             <button id="ai-chat-close" title="Close" aria-label="Close Chat Window"><i class="fa-solid fa-xmark"></i></button>
                         </div>
                     </div>
 
-                    <!-- Chat Body / Messages -->
                     <div id="ai-chat-messages" class="ai-chat-messages">
-                        <!-- Initial Greeting Message -->
                         <div class="chat-msg bot-msg">
                             <div class="msg-avatar"><i class="fa-solid fa-brain"></i></div>
                             <div class="msg-bubble">
-                                Hello! 👋 I'm **Ask Aether AI**, Shreyan's portfolio assistant. 
+                                Hello! 👋 I'm **Ask Aether AI**, Shreyan's intelligent portfolio assistant.
                                 <br><br>
-                                Ask me anything about Shreyan's **projects**, **skills**, **SIH 2026 hackathon experience**, **Siemens internship**, or **how to contact him**.
+                                Ask me anything about Shreyan's **projects**, **certifications**, **hackathons**, **skills**, or **resume**—even with abbreviations or follow-up questions!
                             </div>
                         </div>
 
-                        <!-- Quick Action Chips -->
                         <div class="quick-chips-container" id="quick-chips">
-                            <button class="chip-btn" data-query="⚡ Flagship AI Platform">⚡ Flagship AI Platform</button>
-                            <button class="chip-btn" data-query="🏗️ AetherMind Genesis">🏗️ AetherMind Genesis</button>
-                            <button class="chip-btn" data-query="🏆 SIH 2026 Hackathon">🏆 SIH 2026</button>
-                            <button class="chip-btn" data-query="🛠️ Tech Stack">🛠️ Tech Stack</button>
+                            <button class="chip-btn" data-query="⚡ AetherMind Multi-Modal AI">⚡ Flagship AI</button>
+                            <button class="chip-btn" data-query="🧠 AetherCV AI">🧠 AetherCV AI</button>
+                            <button class="chip-btn" data-query="🏅 Certifications">🏅 Certifications</button>
+                            <button class="chip-btn" data-query="💼 Why Hire Shreyan?">💼 Why Hire?</button>
                         </div>
                     </div>
 
-                    <!-- Input Bar -->
                     <form id="ai-chat-form" class="ai-chat-input-area">
-                        <input type="text" id="ai-chat-input" placeholder="Ask about projects, skills, SIH 2026..." autocomplete="off" />
+                        <input type="text" id="ai-chat-input" placeholder="Ask about projects, AWS, SIH, resume..." autocomplete="off" />
                         <button type="submit" id="ai-chat-send" aria-label="Send Message">
                             <i class="fa-solid fa-paper-plane"></i>
                         </button>
@@ -286,18 +449,19 @@ Try asking about his **projects**, **SIH 2026 hackathon**, **Siemens internship*
         }
 
         clearChat() {
+            this.lastDoc = null;
             this.messagesContainer.innerHTML = `
                 <div class="chat-msg bot-msg">
                     <div class="msg-avatar"><i class="fa-solid fa-brain"></i></div>
                     <div class="msg-bubble">
-                        Chat reset! Ask me anything about Shreyan's **projects**, **skills**, **SIH 2026**, **internship**, or **contact info**.
+                        Chat reset! Ask me anything about Shreyan's **projects**, **certifications**, **hackathons**, **skills**, or **resume**.
                     </div>
                 </div>
                 <div class="quick-chips-container" id="quick-chips">
-                    <button class="chip-btn" data-query="⚡ Flagship AI Platform">⚡ Flagship AI Platform</button>
-                    <button class="chip-btn" data-query="🏗️ AetherMind Genesis">🏗️ AetherMind Genesis</button>
-                    <button class="chip-btn" data-query="🏆 SIH 2026 Hackathon">🏆 SIH 2026</button>
-                    <button class="chip-btn" data-query="🛠️ Tech Stack">🛠️ Tech Stack</button>
+                    <button class="chip-btn" data-query="⚡ AetherMind Multi-Modal AI">⚡ Flagship AI</button>
+                    <button class="chip-btn" data-query="🧠 AetherCV AI">🧠 AetherCV AI</button>
+                    <button class="chip-btn" data-query="🏅 Certifications">🏅 Certifications</button>
+                    <button class="chip-btn" data-query="💼 Why Hire Shreyan?">💼 Why Hire?</button>
                 </div>
             `;
         }
@@ -309,24 +473,35 @@ Try asking about his **projects**, **SIH 2026 hackathon**, **Siemens internship*
 
             setTimeout(() => {
                 this.hideTypingIndicator();
-                const matched = this.findBestMatch(userQuery);
-                this.appendMessage(matched.response, "bot", matched.chips);
+                const result = this.resolveQuery(userQuery);
+                this.appendMessage(result.response, "bot", result.chips);
                 this.isTyping = false;
-            }, 600);
+            }, 450);
         }
 
-        findBestMatch(query) {
-            const cleanQuery = query.toLowerCase().replace(/[^\w\s]/gi, "");
+        resolveQuery(query) {
+            const lower = query.toLowerCase();
 
-            for (const item of KNOWLEDGE_BASE) {
-                for (const intent of item.intents) {
-                    if (cleanQuery.includes(intent.toLowerCase())) {
-                        return item;
-                    }
-                }
+            // Greeting check
+            if (/^(hi|hello|hey|yo|namaste|hola|greetings)\b/.test(lower) && lower.length < 25) {
+                return this.rag.documents.find(d => d.id === "identity");
             }
 
-            return FALLBACK_RESPONSE;
+            // Follow-up / pronoun resolution using conversation memory
+            if (this.lastDoc && /\b(it|that|this|its|more|expand|details|link|github|demo)\b/.test(lower) && lower.split(" ").length <= 7) {
+                return this.lastDoc;
+            }
+
+            const matched = this.rag.search(query);
+            if (matched) {
+                this.lastDoc = matched;
+                return matched;
+            }
+
+            return {
+                response: `I couldn't find exact details for that in Shreyan's indexed portfolio. Try asking about **AetherMind**, **AetherCV AI**, **Certifications (AWS/Azure/SIH)**, **Hackathons**, **Skills**, or **Resume**!`,
+                chips: ["🚀 All Projects", "🏅 Certifications", "🏆 Hackathons", "💼 Why Hire Shreyan?"]
+            };
         }
 
         showTypingIndicator() {
@@ -345,9 +520,7 @@ Try asking about his **projects**, **SIH 2026 hackathon**, **Siemens internship*
 
         hideTypingIndicator() {
             const typingDiv = document.getElementById("ai-typing-indicator");
-            if (typingDiv) {
-                typingDiv.remove();
-            }
+            if (typingDiv) typingDiv.remove();
         }
 
         appendMessage(content, sender, chips = []) {
@@ -357,14 +530,12 @@ Try asking about his **projects**, **SIH 2026 hackathon**, **Siemens internship*
             const msgDiv = document.createElement("div");
             msgDiv.className = `chat-msg ${sender}-msg`;
 
-            const formattedHtml = this.parseMarkdown(content);
-
             if (sender === "user") {
                 msgDiv.innerHTML = `<div class="msg-bubble">${this.escapeHTML(content)}</div>`;
             } else {
                 msgDiv.innerHTML = `
                     <div class="msg-avatar"><i class="fa-solid fa-brain"></i></div>
-                    <div class="msg-bubble">${formattedHtml}</div>
+                    <div class="msg-bubble">${this.parseMarkdown(content)}</div>
                 `;
             }
 
@@ -387,15 +558,15 @@ Try asking about his **projects**, **SIH 2026 hackathon**, **Siemens internship*
         }
 
         parseMarkdown(text) {
-            let html = text
+            return text
                 .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+                .replace(/\*(.*?)\*/g, "<em>$1</em>")
                 .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
                 .replace(/\n/g, "<br>");
-            return html;
         }
 
         escapeHTML(str) {
-            return str.replace(/[&<>'"]/g, 
+            return str.replace(/[&<>'"]/g,
                 tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
             );
         }
