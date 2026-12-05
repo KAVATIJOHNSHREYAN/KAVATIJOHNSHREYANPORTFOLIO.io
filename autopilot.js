@@ -296,7 +296,7 @@
       this.isPaused = false;
       this.isCardDwelling = false;
 
-      this.baseSpeed = 2.65; // pixels per frame at 60fps (~160px/sec)
+      this.baseSpeed = 6.5; // pixels per frame at 60fps (~390px/sec for 1-Min tour)
       this.currentSpeed = this.baseSpeed;
       this.animFrameId = null;
 
@@ -656,8 +656,8 @@
           }
 
           // Dwell pause (~800ms) for 1-Min total walkthrough pace
-          await this.cursorEngine.microJitter(2, 3);
-          await delay(500);
+          await this.cursorEngine.microJitter(1, 2);
+          await delay(200);
 
           this.cursorEngine.hideLinkPreview();
           el.classList.remove("ap-hover-focus");
