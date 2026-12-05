@@ -293,6 +293,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 { label: "Supported Modalities", val: "Text, Document OCR, Vision, Image Gen, Voice" }
             ]
         },
+        aethercv: {
+            title: "AetherCV AI — Student & Career Intelligence Architecture",
+            steps: [
+                { step: "Node 01: Client UI", title: "React + TypeScript + Tailwind CSS", desc: "Responsive dark-mode SaaS interface featuring the AI Resume Builder, 100-Point ATS Analyzer, Interview Prep Suite, and LTPS/OCR calculators." },
+                { step: "Node 02: AI & Career Engine", title: "LLM & Scoring Pipelines", desc: "Powers ATS resume scoring, tailored cover letter generation, live recruiter interview simulations, skill-gap analysis, and global salary predictions." },
+                { step: "Node 03: OCR & ERP Sync", title: "OCR Parser & KL ERP Integration", desc: "Extracts attendance data from screenshots via OCR, computes LTPS percentages, and syncs academic records securely with KL University ERP." },
+                { step: "Node 04: Auth & Hosting", title: "Firebase & Vercel Edge", desc: "Secure user authentication, cloud persistence, and zero-downtime global edge deployment on Vercel." }
+            ],
+            specs: [
+                { label: "Frontend Stack", val: "React.js, TypeScript, Tailwind CSS" },
+                { label: "Backend & Auth", val: "Firebase, REST APIs, OCR" },
+                { label: "Core Modules", val: "100-Pt ATS, Interview Prep, KL ERP, LTPS" },
+                { label: "Deployment", val: "Production Live on Vercel" }
+            ]
+        },
         genesis: {
             title: "AetherMind Genesis — AI Software Architecture & Engineering Blueprint Engine",
             steps: [
