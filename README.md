@@ -8,6 +8,9 @@ A high-performance, interactive developer portfolio showcasing AI engineering, f
 ---
 
 ## ✨ Key Features
+**Kavati John Shreyan**  
+*Computer Science Engineering Student (Specialization in AI with Computational Intelligence)* at **KL University**  
+**AI Engineer | Software Architect | Full-Stack Developer**
 
 - **Ask Aether AI (Client-Side Semantic RAG + Voice Input):** Auto-indexes the live portfolio DOM, supports TF-IDF + n-gram semantic search, conversation memory, and Web Speech API voice queries.
 - **Command Palette (`Ctrl + K` / `⌘ + K`):** Spotlight-style quick navigation to jump to sections, open Architecture & Specs modals, launch Ask Aether AI, or open/download the resume.
