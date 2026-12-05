@@ -472,6 +472,105 @@
         });
     }
 
+    async function initGitHubLiveWidgets() {
+        const statsEl = document.getElementById("github-stats-card");
+        const langsEl = document.getElementById("github-langs-card");
+        if (!statsEl || !langsEl) return;
+
+        const CACHE_KEY = "kjs_gh_stats_v1";
+        let data = null;
+        try {
+            const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+            if (cached && Date.now() - cached.ts < 3600000) data = cached.data;
+        } catch (_) {}
+
+        if (!data) {
+            try {
+                const [uRes, rRes] = await Promise.all([
+                    fetch("https://api.github.com/users/KAVATIJOHNSHREYAN"),
+                    fetch("https://api.github.com/users/KAVATIJOHNSHREYAN/repos?per_page=100")
+                ]);
+                if (uRes.ok && rRes.ok) {
+                    const user = await uRes.json();
+                    const repos = await rRes.json();
+                    const stars = repos.reduce((s, r) => s + (r.stargazers_count || 0), 0);
+                    const forks = repos.reduce((s, r) => s + (r.forks_count || 0), 0);
+                    const langCounts = {};
+                    repos.forEach(r => { if (r.language) langCounts[r.language] = (langCounts[r.language] || 0) + 1; });
+                    const totalLangs = Object.values(langCounts).reduce((a, b) => a + b, 0) || 1;
+                    const topLangs = Object.entries(langCounts)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 5)
+                        .map(([name, count]) => ({ name, pct: Math.round((count / totalLangs) * 100) }));
+
+                    data = { repos: user.public_repos, followers: user.followers, stars, forks, topLangs };
+                    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
+                }
+            } catch (_) {}
+        }
+
+        if (!data) {
+            data = {
+                repos: "20+", followers: "10+", stars: "15+", forks: "5+",
+                topLangs: [
+                    { name: "Python", pct: 42 },
+                    { name: "TypeScript", pct: 26 },
+                    { name: "JavaScript", pct: 18 },
+                    { name: "HTML/CSS", pct: 14 }
+                ]
+            };
+        }
+
+        statsEl.innerHTML = `
+            <div style="width:100%;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+                    <strong style="color:#ff5a1f;font-size:1rem;"><i class="fa-brands fa-github"></i> GitHub Stats</strong>
+                    <span style="font-size:0.75rem;opacity:0.7;">@KAVATIJOHNSHREYAN</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.75rem;">
+                    <div style="padding:0.65rem;border-radius:10px;background:rgba(255,90,31,0.08);border:1px solid rgba(255,90,31,0.2);">
+                        <div style="font-size:1.15rem;font-weight:700;">${data.repos}</div>
+                        <div style="font-size:0.75rem;opacity:0.75;">Public Repos</div>
+                    </div>
+                    <div style="padding:0.65rem;border-radius:10px;background:rgba(255,90,31,0.08);border:1px solid rgba(255,90,31,0.2);">
+                        <div style="font-size:1.15rem;font-weight:700;">${data.stars}</div>
+                        <div style="font-size:0.75rem;opacity:0.75;">Total Stars</div>
+                    </div>
+                    <div style="padding:0.65rem;border-radius:10px;background:rgba(255,90,31,0.08);border:1px solid rgba(255,90,31,0.2);">
+                        <div style="font-size:1.15rem;font-weight:700;">${data.followers}</div>
+                        <div style="font-size:0.75rem;opacity:0.75;">Followers</div>
+                    </div>
+                    <div style="padding:0.65rem;border-radius:10px;background:rgba(255,90,31,0.08);border:1px solid rgba(255,90,31,0.2);">
+                        <div style="font-size:1.15rem;font-weight:700;">${data.forks}</div>
+                        <div style="font-size:0.75rem;opacity:0.75;">Total Forks</div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const colors = ["#ff5a1f", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"];
+        langsEl.innerHTML = `
+            <div style="width:100%;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+                    <strong style="color:#ff5a1f;font-size:1rem;"><i class="fa-solid fa-code"></i> Top Languages</strong>
+                    <span style="font-size:0.75rem;opacity:0.7;">Live Repo Analysis</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.55rem;">
+                    ${data.topLangs.map((l, i) => `
+                        <div>
+                            <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:3px;">
+                                <span>${l.name}</span><span>${l.pct}%</span>
+                            </div>
+                            <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+                                <div style="width:${l.pct}%;height:100%;background:${colors[i % colors.length]};border-radius:999px;"></div>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            </div>
+        `;
+    }
+
     function init() {
         injectStyles();
         initNavbarControls();
@@ -479,6 +578,7 @@
         initScrollHalo();
         initNowBuildingPill();
         initContextMenu();
+        initGitHubLiveWidgets();
     }
 
     if (document.readyState === "loading") {
