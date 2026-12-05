@@ -395,6 +395,9 @@
 
                     <form id="ai-chat-form" class="ai-chat-input-area">
                         <input type="text" id="ai-chat-input" placeholder="Ask about projects, AWS, SIH, resume..." autocomplete="off" />
+                        <button type="button" id="ai-chat-mic" aria-label="Voice Input" title="Ask by Voice" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;padding:0 8px;font-size:1rem;transition:color 0.2s ease;">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
                         <button type="submit" id="ai-chat-send" aria-label="Send Message">
                             <i class="fa-solid fa-paper-plane"></i>
                         </button>
@@ -410,6 +413,50 @@
             this.messagesContainer = document.getElementById("ai-chat-messages");
             this.chatForm = document.getElementById("ai-chat-form");
             this.chatInput = document.getElementById("ai-chat-input");
+            this.micBtn = document.getElementById("ai-chat-mic");
+            this.initVoiceInput();
+        }
+
+        initVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition || !this.micBtn) {
+                if (this.micBtn) this.micBtn.style.display = "none";
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            recognition.lang = "en-US";
+            recognition.interimResults = false;
+            let listening = false;
+
+            this.micBtn.addEventListener("click", () => {
+                if (listening) {
+                    recognition.stop();
+                    return;
+                }
+                listening = true;
+                this.micBtn.style.color = "#ff5a1f";
+                this.chatInput.placeholder = "Listening...";
+                recognition.start();
+            });
+
+            recognition.onresult = (e) => {
+                const transcript = e.results[0]?.[0]?.transcript?.trim();
+                if (transcript && !this.isTyping) {
+                    this.handleUserQuery(transcript);
+                }
+            };
+
+            recognition.onend = () => {
+                listening = false;
+                this.micBtn.style.color = "#94a3b8";
+                this.chatInput.placeholder = "Ask about projects, AWS, SIH, resume...";
+            };
+
+            recognition.onerror = () => {
+                listening = false;
+                this.micBtn.style.color = "#94a3b8";
+                this.chatInput.placeholder = "Ask about projects, AWS, SIH, resume...";
+            };
         }
 
         bindEvents() {
