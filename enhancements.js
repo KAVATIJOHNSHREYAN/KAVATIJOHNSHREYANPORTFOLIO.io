@@ -309,7 +309,8 @@
             { label: "Toggle Recruiter Mode (30s View)", cat: "View", icon: "fa-briefcase", action: () => document.getElementById("recruiter-mode-btn")?.click() },
             { label: "Toggle Dark / Light Theme", cat: "View", icon: "fa-circle-half-stroke", action: () => document.getElementById("theme-toggle")?.click() },
             { label: "Ask Aether AI Assistant", cat: "AI", icon: "fa-brain", action: () => document.getElementById("ai-chat-trigger")?.click() },
-            { label: "Open GitHub Profile", cat: "Link", icon: "fa-brands fa-github", action: () => window.open("https://github.com/KAVATIJOHNSHREYAN", "_blank") }
+            { label: "Open GitHub Profile", cat: "Link", icon: "fa-brands fa-github", action: () => window.open("https://github.com/KAVATIJOHNSHREYAN", "_blank") },
+            { label: "Trigger AetherMind Matrix Rain (Easter Egg)", cat: "Fun", icon: "fa-solid fa-wand-sparkles", action: () => window.triggerAetherMatrix?.() }
         ];
 
         let selectedIdx = 0;
@@ -571,6 +572,67 @@
         `;
     }
 
+    function initMatrixEasterEgg() {
+        const triggerMatrix = () => {
+            if (document.getElementById("aether-matrix-canvas")) return;
+            const canvas = document.createElement("canvas");
+            canvas.id = "aether-matrix-canvas";
+            canvas.style.cssText = "position:fixed;inset:0;z-index:10200;pointer-events:auto;opacity:0.92;transition:opacity 0.6s ease;";
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            document.body.appendChild(canvas);
+
+            const ctx = canvas.getContext("2d");
+            const chars = "AETHERMIND01AI<>/{}[]*#";
+            const fontSize = 15;
+            const cols = Math.floor(canvas.width / fontSize);
+            const drops = Array(cols).fill(1);
+            let running = true;
+
+            const draw = () => {
+                if (!running) return;
+                ctx.fillStyle = "rgba(5, 10, 15, 0.08)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.font = `${fontSize}px monospace`;
+                for (let i = 0; i < drops.length; i++) {
+                    const ch = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillStyle = Math.random() > 0.85 ? "#FF9D5C" : "#FF5A1F";
+                    ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+                requestAnimationFrame(draw);
+            };
+            draw();
+
+            const cleanup = () => {
+                if (!running) return;
+                running = false;
+                canvas.style.opacity = "0";
+                setTimeout(() => canvas.remove(), 600);
+            };
+            canvas.addEventListener("click", cleanup);
+            setTimeout(cleanup, 4500);
+        };
+
+        window.triggerAetherMatrix = triggerMatrix;
+
+        const konami = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+        let pos = 0;
+        document.addEventListener("keydown", (e) => {
+            const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+            if (key === konami[pos]) {
+                pos++;
+                if (pos === konami.length) {
+                    pos = 0;
+                    triggerMatrix();
+                }
+            } else {
+                pos = 0;
+            }
+        });
+    }
+
     function init() {
         injectStyles();
         initNavbarControls();
@@ -579,6 +641,7 @@
         initNowBuildingPill();
         initContextMenu();
         initGitHubLiveWidgets();
+        initMatrixEasterEgg();
     }
 
     if (document.readyState === "loading") {
