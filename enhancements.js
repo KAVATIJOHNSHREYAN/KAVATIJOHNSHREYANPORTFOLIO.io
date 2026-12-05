@@ -165,6 +165,72 @@
                 background-image: conic-gradient(#ff5a1f var(--scroll-progress), rgba(255, 255, 255, 0.12) 0deg) !important;
                 padding: 2px !important;
             }
+
+            /* Live Now Building Status Pill */
+            .now-building-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 14px;
+                border-radius: 999px;
+                background: rgba(16, 185, 129, 0.08);
+                border: 1px solid rgba(16, 185, 129, 0.3);
+                color: #a7f3d0;
+                font-size: 0.78rem;
+                font-weight: 600;
+                margin-bottom: 14px;
+                backdrop-filter: blur(8px);
+            }
+            .now-building-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #10b981;
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+                animation: nowPulse 2s infinite;
+            }
+            @keyframes nowPulse {
+                0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+                70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+            }
+
+            /* Custom Developer Context Menu */
+            #dev-context-menu {
+                position: fixed;
+                z-index: 10100;
+                min-width: 210px;
+                background: rgba(13, 23, 31, 0.96);
+                backdrop-filter: blur(12px);
+                border: 1px solid rgba(255, 90, 31, 0.35);
+                border-radius: 12px;
+                padding: 6px;
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+                display: none;
+                color: #f8fafc;
+            }
+            #dev-context-menu.open { display: block; }
+            .ctx-item {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                width: 100%;
+                padding: 9px 12px;
+                border: none;
+                background: transparent;
+                color: #f8fafc;
+                font-size: 0.85rem;
+                border-radius: 8px;
+                cursor: pointer;
+                text-align: left;
+                transition: background 0.15s ease;
+            }
+            .ctx-item:hover {
+                background: rgba(255, 90, 31, 0.18);
+                color: #ff9d5c;
+            }
+            .ctx-item i { width: 16px; color: #ff5a1f; text-align: center; }
+
             @media (max-width: 900px) {
                 .btn-nav-pill .kbd-hint { display: none; }
             }
@@ -350,11 +416,69 @@
         update();
     }
 
+    function initNowBuildingPill() {
+        const heroContent = document.querySelector("#home .hero-content, .hero-section .hero-content");
+        if (!heroContent) return;
+        const pill = document.createElement("div");
+        pill.className = "now-building-pill";
+        pill.innerHTML = `<span class="now-building-dot"></span><span>Currently building: <strong>AetherMind Ecosystem</strong> • Open to AI/Full-Stack Internships</span>`;
+        heroContent.insertBefore(pill, heroContent.firstChild);
+    }
+
+    function initContextMenu() {
+        const menu = document.createElement("div");
+        menu.id = "dev-context-menu";
+        menu.innerHTML = `
+            <button class="ctx-item" data-act="copy-email"><i class="fa-solid fa-copy"></i> Copy Email</button>
+            <button class="ctx-item" data-act="cmd"><i class="fa-solid fa-terminal"></i> Open Command Palette</button>
+            <button class="ctx-item" data-act="resume"><i class="fa-solid fa-file-lines"></i> View Resume</button>
+            <button class="ctx-item" data-act="ai"><i class="fa-solid fa-brain"></i> Ask Aether AI</button>
+            <button class="ctx-item" data-act="theme"><i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme</button>
+        `;
+        document.body.appendChild(menu);
+
+        const closeMenu = () => menu.classList.remove("open");
+
+        document.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            const x = Math.min(e.clientX, window.innerWidth - 225);
+            const y = Math.min(e.clientY, window.innerHeight - 210);
+            menu.style.left = `${x}px`;
+            menu.style.top = `${y}px`;
+            menu.classList.add("open");
+        });
+
+        document.addEventListener("click", closeMenu);
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+        menu.addEventListener("click", (e) => {
+            const btn = e.target.closest(".ctx-item");
+            if (!btn) return;
+            const act = btn.getAttribute("data-act");
+            closeMenu();
+            if (act === "copy-email") {
+                const mailEl = document.querySelector('a[href^="mailto:"]');
+                const email = mailEl ? mailEl.getAttribute("href").replace("mailto:", "") : "kavatijohnshreyan@gmail.com";
+                navigator.clipboard?.writeText(email);
+            } else if (act === "cmd") {
+                document.getElementById("cmd-palette-btn")?.click();
+            } else if (act === "resume") {
+                window.open("resume.html", "_blank");
+            } else if (act === "ai") {
+                document.getElementById("ai-chat-trigger")?.click();
+            } else if (act === "theme") {
+                document.getElementById("theme-toggle")?.click();
+            }
+        });
+    }
+
     function init() {
         injectStyles();
         initNavbarControls();
         initCommandPalette();
         initScrollHalo();
+        initNowBuildingPill();
+        initContextMenu();
     }
 
     if (document.readyState === "loading") {
