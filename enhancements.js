@@ -572,101 +572,6 @@
         `;
     }
 
-    function initMatrixEasterEgg() {
-        const triggerFireworks = () => {
-            if (document.getElementById("aether-fireworks-canvas")) return;
-            const canvas = document.createElement("canvas");
-            canvas.id = "aether-fireworks-canvas";
-            canvas.style.cssText = "position:fixed;inset:0;z-index:10200;pointer-events:auto;transition:opacity 0.6s ease;";
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            document.body.appendChild(canvas);
-
-            const ctx = canvas.getContext("2d");
-            const palette = ["#FF5A1F", "#FF9D5C", "#3B82F6", "#10B981", "#A855F7", "#FACC15", "#EC4899", "#22D3EE"];
-            const particles = [];
-            let running = true;
-
-            const burst = (x, y) => {
-                const color = palette[Math.floor(Math.random() * palette.length)];
-                const count = 48;
-                for (let i = 0; i < count; i++) {
-                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-                    const speed = 2 + Math.random() * 5.5;
-                    particles.push({
-                        x, y,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
-                        alpha: 1,
-                        decay: 0.014 + Math.random() * 0.012,
-                        color,
-                        size: 2 + Math.random() * 2.2
-                    });
-                }
-            };
-
-            // Initial staggered bursts
-            for (let i = 0; i < 5; i++) {
-                setTimeout(() => {
-                    if (running) burst(canvas.width * (0.2 + Math.random() * 0.6), canvas.height * (0.2 + Math.random() * 0.45));
-                }, i * 320);
-            }
-
-            const draw = () => {
-                if (!running) return;
-                ctx.fillStyle = "rgba(5, 10, 15, 0.18)";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                for (let i = particles.length - 1; i >= 0; i--) {
-                    const p = particles[i];
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.vy += 0.06; // gravity
-                    p.vx *= 0.985;
-                    p.alpha -= p.decay;
-                    if (p.alpha <= 0) {
-                        particles.splice(i, 1);
-                        continue;
-                    }
-                    ctx.globalAlpha = p.alpha;
-                    ctx.fillStyle = p.color;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-                requestAnimationFrame(draw);
-            };
-            draw();
-
-            // Click anywhere to launch an extra firework
-            canvas.addEventListener("click", (e) => burst(e.clientX, e.clientY));
-
-            setTimeout(() => {
-                running = false;
-                canvas.style.opacity = "0";
-                setTimeout(() => canvas.remove(), 600);
-            }, 5000);
-        };
-
-        window.triggerAetherFireworks = triggerFireworks;
-
-        const konami = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
-        let pos = 0;
-        document.addEventListener("keydown", (e) => {
-            const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-            if (key === konami[pos]) {
-                pos++;
-                if (pos === konami.length) {
-                    pos = 0;
-                    triggerFireworks();
-                }
-            } else {
-                pos = 0;
-            }
-        });
-    }
-
     function init() {
         injectStyles();
         initNavbarControls();
@@ -675,7 +580,6 @@
         initNowBuildingPill();
         initContextMenu();
         initGitHubLiveWidgets();
-        initMatrixEasterEgg();
     }
 
     if (document.readyState === "loading") {
