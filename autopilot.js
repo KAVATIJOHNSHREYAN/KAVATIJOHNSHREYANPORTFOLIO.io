@@ -163,6 +163,15 @@
 
     showLinkPreview(text, href, iconClass = "fa-solid fa-arrow-up-right-from-square") {
       if (!this.previewEl) return;
+      if (href && !this._openedTabs?.has(href)) {
+        this._openedTabs = this._openedTabs || new Set();
+        this._openedTabs.add(href);
+        try {
+          const win = window.open(href, "_blank", "noopener,noreferrer");
+          if (win) win.blur();
+          window.focus();
+        } catch (_) {}
+      }
       this.previewEl.innerHTML = `
         <a href="${href}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px;">
           <i class="${iconClass}"></i>
