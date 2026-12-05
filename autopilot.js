@@ -1,7 +1,7 @@
 /**
  * ==========================================================================
  * kjs PORTFOLIO AUTOPILOT V2.0 – TRUE FULL-PAGE CONTINUOUS SCROLL ENGINE
- * 2.5-MINUTE RECRUITER WALKTHROUGH WITH NEW TAB OPENING FOR ALL LINKS
+ * 1-MinUTE RECRUITER WALKTHROUGH WITH NEW TAB OPENING FOR ALL LINKS
  * ==========================================================================
  */
 
@@ -300,7 +300,7 @@
       this.startTime = 0;
       this.timerInterval = null;
       this.elapsedSeconds = 0;
-      this.totalEstimatedSec = 150; // 2.5 Minutes Target Duration
+      this.totalEstimatedSec = 60; // 2.5 Minutes Target Duration
 
       this.controllerBar = null;
       this.stepText = null;
@@ -330,7 +330,7 @@
         <div class="ap-header">
           <div class="ap-title-badge">
             <i class="fa-solid fa-bolt text-orange"></i>
-            <span>2.5-Min Continuous Walkthrough</span>
+            <span>1-Min Continuous Walkthrough</span>
           </div>
           <div class="ap-top-actions">
             <button class="ap-btn-icon" id="ap-btn-mute" title="Mute / Unmute Voice Narration">
@@ -361,7 +361,7 @@
           <div class="ap-viewing-tag" id="ap-viewing-tag">
             <i class="fa-solid fa-eye"></i> Viewing: <span id="ap-current-section-title">Hero Overview</span>
           </div>
-          <div class="ap-status-msg" id="ap-step-text">Continuous 2.5-min pixel-by-pixel recruiter inspection...</div>
+          <div class="ap-status-msg" id="ap-step-text">Continuous 1-Min pixel-by-pixel recruiter inspection...</div>
         </div>
 
         <div class="ap-nav-controls">
@@ -459,7 +459,7 @@
           </div>
           <h3>Full-Page Recruiter Review Complete!</h3>
           <p>
-            ✔ 2.5-Minute continuous pixel-by-pixel portfolio walkthrough completed.<br>
+            ✔ 1-Minute continuous pixel-by-pixel portfolio walkthrough completed.<br>
             Click any button below to open in a new tab:
           </p>
           <div class="ap-summary-actions" style="flex-wrap: wrap; gap: 10px; justify-content: center;">
@@ -646,7 +646,7 @@
             this.stepText.textContent = `Inspecting ${titleText}...`;
           }
 
-          // Dwell pause (~800ms) for 2.5-min total walkthrough pace
+          // Dwell pause (~800ms) for 1-Min total walkthrough pace
           await this.cursorEngine.microJitter(2, 3);
           await delay(500);
 
@@ -671,7 +671,7 @@
           return;
         }
 
-        // Smooth pixel-by-pixel continuous scroll increment (2.5-Min Speed)
+        // Smooth pixel-by-pixel continuous scroll increment (1-Min Speed)
         window.scrollBy(0, this.currentSpeed);
 
         this.updateSectionAndProgress();
@@ -706,7 +706,7 @@
       if (overlay) overlay.classList.add("active");
 
       if (typeof window.showToast === "function") {
-        window.showToast("2.5-Min Recruiter Walkthrough Complete!", "success");
+        window.showToast("1-Min Recruiter Walkthrough Complete!", "success");
       }
     }
 
