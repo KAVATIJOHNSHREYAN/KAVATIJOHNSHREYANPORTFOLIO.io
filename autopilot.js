@@ -167,9 +167,19 @@
         this._openedTabs = this._openedTabs || new Set();
         this._openedTabs.add(href);
         try {
-          const win = window.open(href, "_blank", "noopener,noreferrer");
-          if (win) win.blur();
-          window.focus();
+          const a = document.createElement("a");
+          a.href = href;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.dispatchEvent(new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+            metaKey: true
+          }));
+          a.remove();
         } catch (_) {}
       }
       this.previewEl.innerHTML = `
