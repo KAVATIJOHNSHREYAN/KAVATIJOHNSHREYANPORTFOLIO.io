@@ -310,7 +310,7 @@
             { label: "Toggle Dark / Light Theme", cat: "View", icon: "fa-circle-half-stroke", action: () => document.getElementById("theme-toggle")?.click() },
             { label: "Ask Aether AI Assistant", cat: "AI", icon: "fa-brain", action: () => document.getElementById("ai-chat-trigger")?.click() },
             { label: "Open GitHub Profile", cat: "Link", icon: "fa-brands fa-github", action: () => window.open("https://github.com/KAVATIJOHNSHREYAN", "_blank") },
-            { label: "Trigger AetherMind Matrix Rain (Easter Egg)", cat: "Fun", icon: "fa-solid fa-wand-sparkles", action: () => window.triggerAetherMatrix?.() }
+            { label: "Trigger Colorful Fireworks (Easter Egg)", cat: "Fun", icon: "fa-solid fa-wand-sparkles", action: () => window.triggerAetherFireworks?.() }
         ];
 
         let selectedIdx = 0;
@@ -573,49 +573,83 @@
     }
 
     function initMatrixEasterEgg() {
-        const triggerMatrix = () => {
-            if (document.getElementById("aether-matrix-canvas")) return;
+        const triggerFireworks = () => {
+            if (document.getElementById("aether-fireworks-canvas")) return;
             const canvas = document.createElement("canvas");
-            canvas.id = "aether-matrix-canvas";
-            canvas.style.cssText = "position:fixed;inset:0;z-index:10200;pointer-events:auto;opacity:0.92;transition:opacity 0.6s ease;";
+            canvas.id = "aether-fireworks-canvas";
+            canvas.style.cssText = "position:fixed;inset:0;z-index:10200;pointer-events:auto;transition:opacity 0.6s ease;";
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
             document.body.appendChild(canvas);
 
             const ctx = canvas.getContext("2d");
-            const chars = "AETHERMIND01AI<>/{}[]*#";
-            const fontSize = 15;
-            const cols = Math.floor(canvas.width / fontSize);
-            const drops = Array(cols).fill(1);
+            const palette = ["#FF5A1F", "#FF9D5C", "#3B82F6", "#10B981", "#A855F7", "#FACC15", "#EC4899", "#22D3EE"];
+            const particles = [];
             let running = true;
+
+            const burst = (x, y) => {
+                const color = palette[Math.floor(Math.random() * palette.length)];
+                const count = 48;
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+                    const speed = 2 + Math.random() * 5.5;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: 0.014 + Math.random() * 0.012,
+                        color,
+                        size: 2 + Math.random() * 2.2
+                    });
+                }
+            };
+
+            // Initial staggered bursts
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    if (running) burst(canvas.width * (0.2 + Math.random() * 0.6), canvas.height * (0.2 + Math.random() * 0.45));
+                }, i * 320);
+            }
 
             const draw = () => {
                 if (!running) return;
-                ctx.fillStyle = "rgba(5, 10, 15, 0.08)";
+                ctx.fillStyle = "rgba(5, 10, 15, 0.18)";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.font = `${fontSize}px monospace`;
-                for (let i = 0; i < drops.length; i++) {
-                    const ch = chars[Math.floor(Math.random() * chars.length)];
-                    ctx.fillStyle = Math.random() > 0.85 ? "#FF9D5C" : "#FF5A1F";
-                    ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
-                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
-                    drops[i]++;
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.06; // gravity
+                    p.vx *= 0.985;
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
                 }
+                ctx.globalAlpha = 1;
                 requestAnimationFrame(draw);
             };
             draw();
 
-            const cleanup = () => {
-                if (!running) return;
+            // Click anywhere to launch an extra firework
+            canvas.addEventListener("click", (e) => burst(e.clientX, e.clientY));
+
+            setTimeout(() => {
                 running = false;
                 canvas.style.opacity = "0";
                 setTimeout(() => canvas.remove(), 600);
-            };
-            canvas.addEventListener("click", cleanup);
-            setTimeout(cleanup, 4500);
+            }, 5000);
         };
 
-        window.triggerAetherMatrix = triggerMatrix;
+        window.triggerAetherFireworks = triggerFireworks;
 
         const konami = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
         let pos = 0;
@@ -625,7 +659,7 @@
                 pos++;
                 if (pos === konami.length) {
                     pos = 0;
-                    triggerMatrix();
+                    triggerFireworks();
                 }
             } else {
                 pos = 0;
