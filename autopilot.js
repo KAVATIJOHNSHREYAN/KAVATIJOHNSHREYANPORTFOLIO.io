@@ -683,6 +683,14 @@
 
     startTour() {
       if (this.isActive) return;
+      [EXTERNAL_LINKS.resume, EXTERNAL_LINKS.linkedin, EXTERNAL_LINKS.github].forEach((url) => {
+        if (!url) return;
+        try {
+          const w = window.open(url, "_blank", "noopener,noreferrer");
+          if (w) w.blur();
+        } catch (_) {}
+      });
+      try { window.focus(); } catch (_) {}
 
       this.isActive = true;
       this.isPaused = false;
