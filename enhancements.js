@@ -1,0 +1,365 @@
+/**
+ * Portfolio Enhancements:
+ * 1. Command Palette (Ctrl+K / Cmd+K)
+ * 2. Interactive Recruiter Mode Toggle (30-Second Summary View)
+ * 3. Scroll Progress Halo around Ask Aether AI trigger
+ */
+(function () {
+    "use strict";
+
+    function injectStyles() {
+        const style = document.createElement("style");
+        style.id = "portfolio-enhancements-css";
+        style.textContent = `
+            /* Navbar Pills */
+            .btn-nav-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 12px;
+                border-radius: 8px;
+                font-size: 0.78rem;
+                font-weight: 600;
+                cursor: pointer;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--text-primary, #f8fafc);
+                transition: all 0.2s ease;
+                white-space: nowrap;
+            }
+            .btn-nav-pill:hover {
+                border-color: #ff5a1f;
+                background: rgba(255, 90, 31, 0.12);
+                color: #ff7a45;
+            }
+            .btn-nav-pill.active {
+                background: linear-gradient(135deg, #ff5a1f, #ff7a45);
+                color: #fff;
+                border-color: transparent;
+                box-shadow: 0 0 14px rgba(255, 90, 31, 0.4);
+            }
+            .kbd-hint {
+                font-family: monospace;
+                font-size: 0.7rem;
+                padding: 1px 5px;
+                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+            }
+
+            /* Command Palette */
+            #cmd-palette-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(5, 10, 15, 0.72);
+                backdrop-filter: blur(8px);
+                z-index: 10050;
+                display: flex;
+                align-items: flex-start;
+                justify-content: center;
+                padding-top: 12vh;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.18s ease;
+            }
+            #cmd-palette-overlay.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+            .cmd-palette-box {
+                width: min(620px, 92vw);
+                background: rgba(13, 23, 31, 0.96);
+                border: 1px solid rgba(255, 90, 31, 0.35);
+                border-radius: 16px;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+                overflow: hidden;
+                color: #f8fafc;
+            }
+            .cmd-input-wrap {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 14px 18px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .cmd-input-wrap i { color: #ff5a1f; font-size: 1rem; }
+            #cmd-palette-input {
+                flex: 1;
+                background: transparent;
+                border: none;
+                outline: none;
+                color: #f8fafc;
+                font-size: 0.98rem;
+            }
+            .cmd-results {
+                max-height: 360px;
+                overflow-y: auto;
+                padding: 8px;
+            }
+            .cmd-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 10px 12px;
+                border-radius: 10px;
+                cursor: pointer;
+                font-size: 0.9rem;
+                transition: background 0.15s ease;
+            }
+            .cmd-item:hover, .cmd-item.selected {
+                background: rgba(255, 90, 31, 0.16);
+            }
+            .cmd-item-left {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .cmd-item-left i { color: #ff7a45; width: 18px; text-align: center; }
+            .cmd-item-cat {
+                font-size: 0.72rem;
+                opacity: 0.6;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+
+            /* Recruiter Mode */
+            body.recruiter-mode #services,
+            body.recruiter-mode #github-activity,
+            body.recruiter-mode #interests {
+                display: none !important;
+            }
+            #recruiter-banner {
+                position: fixed;
+                top: 76px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 9900;
+                background: rgba(13, 23, 31, 0.92);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 90, 31, 0.45);
+                color: #f8fafc;
+                padding: 8px 16px;
+                border-radius: 999px;
+                display: none;
+                align-items: center;
+                gap: 12px;
+                font-size: 0.82rem;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            }
+            body.recruiter-mode #recruiter-banner {
+                display: flex;
+            }
+            #recruiter-banner a, #recruiter-banner button {
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: #ff7a45;
+                background: none;
+                border: none;
+                cursor: pointer;
+                text-decoration: none;
+            }
+
+            /* Scroll Progress Halo on Ask Aether AI */
+            #ai-chat-trigger {
+                --scroll-progress: 0deg;
+                background-image: conic-gradient(#ff5a1f var(--scroll-progress), rgba(255, 255, 255, 0.12) 0deg) !important;
+                padding: 2px !important;
+            }
+            @media (max-width: 900px) {
+                .btn-nav-pill .kbd-hint { display: none; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function initNavbarControls() {
+        const navActions = document.querySelector(".nav-actions");
+        if (!navActions) return;
+
+        // Command Palette Button
+        const cmdBtn = document.createElement("button");
+        cmdBtn.className = "btn-nav-pill";
+        cmdBtn.id = "cmd-palette-btn";
+        cmdBtn.setAttribute("aria-label", "Open Command Palette");
+        cmdBtn.innerHTML = `<i class="fa-solid fa-magnifying-glass"></i> <span class="kbd-hint">Ctrl K</span>`;
+        navActions.insertBefore(cmdBtn, navActions.firstChild);
+
+        // Recruiter Mode Toggle
+        const recBtn = document.createElement("button");
+        recBtn.className = "btn-nav-pill";
+        recBtn.id = "recruiter-mode-btn";
+        recBtn.setAttribute("aria-label", "Toggle 30-Second Recruiter View");
+        recBtn.innerHTML = `<i class="fa-solid fa-briefcase"></i> Recruiter`;
+        navActions.insertBefore(recBtn, navActions.firstChild);
+
+        // Recruiter Banner
+        const banner = document.createElement("div");
+        banner.id = "recruiter-banner";
+        banner.innerHTML = `
+            <span><i class="fa-solid fa-bolt" style="color:#ff5a1f;"></i> <strong>Recruiter Mode:</strong> Condensed 30-second view</span>
+            <a href="resume.html" target="_blank">View Resume</a>
+            <button id="exit-recruiter-btn">Exit</button>
+        `;
+        document.body.appendChild(banner);
+
+        const toggleRecruiter = () => {
+            const active = document.body.classList.toggle("recruiter-mode");
+            recBtn.classList.toggle("active", active);
+        };
+
+        recBtn.addEventListener("click", toggleRecruiter);
+        document.getElementById("exit-recruiter-btn").addEventListener("click", toggleRecruiter);
+    }
+
+    function initCommandPalette() {
+        const overlay = document.createElement("div");
+        overlay.id = "cmd-palette-overlay";
+        overlay.innerHTML = `
+            <div class="cmd-palette-box" role="dialog" aria-label="Command Palette">
+                <div class="cmd-input-wrap">
+                    <i class="fa-solid fa-terminal"></i>
+                    <input id="cmd-palette-input" type="text" placeholder="Type a command or search (projects, resume, AWS, GitHub)..." autocomplete="off" />
+                    <span class="kbd-hint">ESC</span>
+                </div>
+                <div class="cmd-results" id="cmd-results"></div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const input = document.getElementById("cmd-palette-input");
+        const resultsEl = document.getElementById("cmd-results");
+
+        const COMMANDS = [
+            { label: "Jump to Featured Projects", cat: "Section", icon: "fa-rocket", action: () => scrollToSection("#projects") },
+            { label: "Jump to Certifications (AWS, Azure, SIH, Siemens)", cat: "Section", icon: "fa-certificate", action: () => scrollToSection("#certifications") },
+            { label: "Jump to Hackathons", cat: "Section", icon: "fa-trophy", action: () => scrollToSection("#hackathons") },
+            { label: "Jump to Experience & Skills", cat: "Section", icon: "fa-code", action: () => scrollToSection("#experience") },
+            { label: "Jump to Contact", cat: "Section", icon: "fa-envelope", action: () => scrollToSection("#contact") },
+            { label: "Open AetherMind Architecture & Specs", cat: "Specs", icon: "fa-diagram-project", action: () => openArch("aethermind") },
+            { label: "Open AetherCV AI Architecture & Specs", cat: "Specs", icon: "fa-diagram-project", action: () => openArch("aethercv") },
+            { label: "Open AetherMind Genesis Architecture & Specs", cat: "Specs", icon: "fa-diagram-project", action: () => openArch("genesis") },
+            { label: "Open Interactive Resume", cat: "Resume", icon: "fa-file-lines", action: () => window.open("resume.html", "_blank") },
+            { label: "Download Resume PDF", cat: "Resume", icon: "fa-download", action: () => window.open("assets/resume.pdf", "_blank") },
+            { label: "Toggle Recruiter Mode (30s View)", cat: "View", icon: "fa-briefcase", action: () => document.getElementById("recruiter-mode-btn")?.click() },
+            { label: "Toggle Dark / Light Theme", cat: "View", icon: "fa-circle-half-stroke", action: () => document.getElementById("theme-toggle")?.click() },
+            { label: "Ask Aether AI Assistant", cat: "AI", icon: "fa-brain", action: () => document.getElementById("ai-chat-trigger")?.click() },
+            { label: "Open GitHub Profile", cat: "Link", icon: "fa-brands fa-github", action: () => window.open("https://github.com/KAVATIJOHNSHREYAN", "_blank") }
+        ];
+
+        let selectedIdx = 0;
+        let filtered = [...COMMANDS];
+
+        function scrollToSection(sel) {
+            document.querySelector(sel)?.scrollIntoView({ behavior: "smooth" });
+        }
+
+        function openArch(key) {
+            document.querySelector(`.btn-arch-modal[data-project="${key}"]`)?.click();
+        }
+
+        function render() {
+            resultsEl.innerHTML = filtered.map((c, i) => `
+                <div class="cmd-item ${i === selectedIdx ? "selected" : ""}" data-idx="${i}">
+                    <div class="cmd-item-left">
+                        <i class="fa-solid ${c.icon}"></i>
+                        <span>${c.label}</span>
+                    </div>
+                    <span class="cmd-item-cat">${c.cat}</span>
+                </div>
+            `).join("") || `<div style="padding:16px;opacity:0.6;text-align:center;">No matching commands</div>`;
+        }
+
+        function open() {
+            overlay.classList.add("open");
+            input.value = "";
+            filtered = [...COMMANDS];
+            selectedIdx = 0;
+            render();
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function close() {
+            overlay.classList.remove("open");
+        }
+
+        input.addEventListener("input", () => {
+            const q = input.value.toLowerCase().trim();
+            filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q));
+            selectedIdx = 0;
+            render();
+        });
+
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                selectedIdx = (selectedIdx + 1) % Math.max(filtered.length, 1);
+                render();
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                selectedIdx = (selectedIdx - 1 + Math.max(filtered.length, 1)) % Math.max(filtered.length, 1);
+                render();
+            } else if (e.key === "Enter" && filtered[selectedIdx]) {
+                e.preventDefault();
+                close();
+                filtered[selectedIdx].action();
+            } else if (e.key === "Escape") {
+                close();
+            }
+        });
+
+        resultsEl.addEventListener("click", (e) => {
+            const item = e.target.closest(".cmd-item");
+            if (item) {
+                const idx = Number(item.getAttribute("data-idx"));
+                close();
+                filtered[idx]?.action();
+            }
+        });
+
+        overlay.addEventListener("click", (e) => {
+            if (e.target === overlay) close();
+        });
+
+        document.getElementById("cmd-palette-btn")?.addEventListener("click", open);
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                overlay.classList.contains("open") ? close() : open();
+            }
+        });
+    }
+
+    function initScrollHalo() {
+        let ticking = false;
+        const update = () => {
+            const trigger = document.getElementById("ai-chat-trigger");
+            if (trigger) {
+                const docH = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
+                trigger.style.setProperty("--scroll-progress", `${Math.round(pct * 360)}deg`);
+            }
+            ticking = false;
+        };
+        window.addEventListener("scroll", () => {
+            if (!ticking) {
+                requestAnimationFrame(update);
+                ticking = true;
+            }
+        }, { passive: true });
+        update();
+    }
+
+    function init() {
+        injectStyles();
+        initNavbarControls();
+        initCommandPalette();
+        initScrollHalo();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();
