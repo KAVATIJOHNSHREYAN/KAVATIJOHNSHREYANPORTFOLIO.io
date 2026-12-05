@@ -342,14 +342,10 @@
           </div>
         </div>
 
-        <div class="ap-metrics-grid">
+        <div class="ap-metrics-grid" style="grid-template-columns: repeat(2, 1fr);">
           <div class="ap-metric-card">
             <span class="ap-metric-label">Elapsed</span>
             <span class="ap-metric-value" id="ap-metric-elapsed">00:00</span>
-          </div>
-          <div class="ap-metric-card">
-            <span class="ap-metric-label">Remaining</span>
-            <span class="ap-metric-value" id="ap-metric-remaining">02:30</span>
           </div>
           <div class="ap-metric-card">
             <span class="ap-metric-label">Progress</span>
